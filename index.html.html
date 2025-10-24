@@ -1,0 +1,2994 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AR Campus Navigator — Dipendra Kumar Thakur</title>
+<!-- Leaflet -->	
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<!-- Leaflet Routing Machine -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css"/>
+<!-- Three.js for 3D models -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- GLTFLoader for 3D models -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<!-- OSM Buildings -->
+<link href="https://cdn.osmbuildings.org/4.1.1/OSMBuildings.css" rel="stylesheet">
+<!-- EmailJS -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  /* User Registration Form Styles */
+  #userRegistration {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab, #ee7752);
+    background-size: 400% 400%;
+    animation: gradient 15s ease infinite;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  @keyframes gradient {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .floating-shapes-form {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    overflow: hidden;
+  }
+
+  .shape-form {
+    position: absolute;
+    opacity: 0.3;
+    border-radius: 50%;
+    animation: floatForm 20s infinite linear;
+    filter: blur(1px);
+  }
+
+  .shape-form:nth-child(1) {
+    width: 120px;
+    height: 120px;
+    background: #ff9a9e;
+    top: 10%;
+    left: 5%;
+    animation-delay: 0s;
+    animation-duration: 25s;
+  }
+
+  .shape-form:nth-child(2) {
+    width: 80px;
+    height: 80px;
+    background: #fad0c4;
+    top: 70%;
+    left: 85%;
+    animation-delay: 3s;
+    animation-duration: 20s;
+  }
+
+  .shape-form:nth-child(3) {
+    width: 150px;
+    height: 150px;
+    background: #a1c4fd;
+    top: 20%;
+    left: 90%;
+    animation-delay: 6s;
+    animation-duration: 30s;
+  }
+
+  .shape-form:nth-child(4) {
+    width: 60px;
+    height: 60px;
+    background: #ffecd2;
+    top: 85%;
+    left: 15%;
+    animation-delay: 9s;
+    animation-duration: 18s;
+  }
+
+  .shape-form:nth-child(5) {
+    width: 100px;
+    height: 100px;
+    background: #d4fc79;
+    top: 60%;
+    left: 3%;
+    animation-delay: 12s;
+    animation-duration: 22s;
+  }
+
+  .shape-form:nth-child(6) {
+    width: 90px;
+    height: 90px;
+    background: #ff9a9e;
+    top: 30%;
+    left: 70%;
+    animation-delay: 5s;
+    animation-duration: 28s;
+  }
+
+  .shape-form:nth-child(7) {
+    width: 70px;
+    height: 70px;
+    background: #a1c4fd;
+    top: 80%;
+    left: 60%;
+    animation-delay: 8s;
+    animation-duration: 24s;
+  }
+
+  .shape-form:nth-child(8) {
+    width: 110px;
+    height: 110px;
+    background: #d4fc79;
+    top: 40%;
+    left: 10%;
+    animation-delay: 15s;
+    animation-duration: 26s;
+  }
+
+  @keyframes floatForm {
+    0% {
+      transform: translateY(0) rotate(0deg) scale(1);
+    }
+    33% {
+      transform: translateY(-30px) rotate(120deg) scale(1.1);
+    }
+    66% {
+      transform: translateY(20px) rotate(240deg) scale(0.9);
+    }
+    100% {
+      transform: translateY(0) rotate(360deg) scale(1);
+    }
+  }
+
+  .registration-container {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(15px);
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    width: 100%;
+    max-width: 500px;
+    padding: 40px;
+    transform: translateY(20px);
+    opacity: 0;
+    animation: formSlideIn 0.8s forwards;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    margin: 20px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .registration-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 5px;
+    background: linear-gradient(90deg, #ff9a9e, #fad0c4, #a1c4fd, #c2e9fb, #ffecd2);
+    background-size: 500% 100%;
+    animation: shimmer 3s infinite linear;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -500px 0; }
+    100% { background-position: 500px 0; }
+  }
+
+  .registration-header {
+    text-align: center;
+    margin-bottom: 30px;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 20px;
+  }
+
+  .registration-title {
+    font-size: 32px;
+    color: #202124;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #ff9a9e, #fad0c4, #a1c4fd, #c2e9fb);
+    background-size: 400% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 5s infinite linear;
+  }
+
+  @keyframes titleShine {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 400% 50%; }
+  }
+
+  .registration-description {
+    color: #5f6368;
+    font-size: 16px;
+    margin-top: 8px;
+  }
+
+  .form-group {
+    margin-bottom: 24px;
+    transform: translateX(-20px);
+    opacity: 0;
+    animation: fieldSlideIn 0.5s forwards;
+  }
+
+  .form-group:nth-child(1) { animation-delay: 0.1s; }
+  .form-group:nth-child(2) { animation-delay: 0.2s; }
+  .form-group:nth-child(3) { animation-delay: 0.3s; }
+  .form-group:nth-child(4) { animation-delay: 0.4s; }
+  .form-group:nth-child(5) { animation-delay: 0.5s; }
+  .form-group:nth-child(6) { animation-delay: 0.6s; }
+  .form-group:nth-child(7) { animation-delay: 0.7s; }
+
+  .form-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #202124;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .required-star {
+    color: #d93025;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 14px;
+    border: 2px solid #dadce0;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: all 0.3s;
+    background-color: rgba(255, 255, 255, 0.9);
+    box-sizing: border-box;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.2);
+    transform: translateY(-2px);
+  }
+
+  .form-input:hover {
+    border-color: #a1c4fd;
+  }
+
+  .error-message {
+    color: #d93025;
+    font-size: 12px;
+    margin-top: 6px;
+    display: none;
+    animation: shake 0.5s;
+  }
+
+  .submit-btn {
+    background: linear-gradient(90deg, #ff9a9e, #fad0c4, #a1c4fd);
+    background-size: 300% 100%;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 40px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.4s;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    animation: buttonPulse 2s infinite;
+    margin-top: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .submit-btn:hover {
+    transform: translateY(-3px);
+    background-position: 100% 0;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .submit-btn:active {
+    transform: translateY(1px);
+  }
+
+  .submit-btn:disabled {
+    background: #b3d4fc;
+    cursor: not-allowed;
+    transform: none;
+    animation: none;
+  }
+
+  .submit-btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transition: 0.5s;
+  }
+
+  .submit-btn:hover::after {
+    left: 100%;
+  }
+
+  .success-message {
+    background-color: #e6f4ea;
+    border: 1px solid #34a853;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: none;
+    animation: popIn 0.5s;
+    text-align: center;
+  }
+
+  .error-message-general {
+    background-color: #9f271c;
+    border: 1px solid #f28b82;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: none;
+    animation: popIn 0.5s;
+    text-align: center;
+  }
+
+  .loading {
+    display: none;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .spinner {
+    border: 4px solid rgba(0, 0, 0, 0.1);
+    border-left-color: #1a73e8;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 15px;
+  }
+
+  .emailjs-info {
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: #5f6368;
+    border-left: 4px solid #1a73e8;
+    text-align: center;
+  }
+
+  /* Success Screen Styles */
+  #successScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(-45deg, #4CAF50, #45a049, #66BB6A, #81C784);
+    background-size: 400% 400%;
+    animation: gradient 15s ease infinite;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 20px;
+  }
+
+  .success-container {
+    background: rgba(77, 27, 27, 0.95);
+    backdrop-filter: blur(15px);
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    width: 100%;
+    max-width: 500px;
+    padding: 40px;
+    text-align: center;
+    transform: scale(0.8);
+    opacity: 0;
+    animation: successPopIn 0.8s forwards;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .success-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 5px;
+    background: linear-gradient(90deg, #4CAF50, #66BB6A, #81C784, #A5D6A7);
+    background-size: 500% 100%;
+    animation: shimmer 3s infinite linear;
+  }
+
+  .success-icon {
+    font-size: 80px;
+    color: #4CAF50;
+    margin-bottom: 20px;
+    animation: bounceIn 1s ease-out;
+  }
+
+  .success-title {
+    font-size: 32px;
+    color: #202124;
+    margin-bottom: 15px;
+    background: linear-gradient(90deg, #4CAF50, #66BB6A, #81C784);
+    background-size: 400% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 5s infinite linear;
+  }
+
+  .success-message-text {
+    color: #5f6368;
+    font-size: 18px;
+    margin-bottom: 30px;
+    line-height: 1.5;
+  }
+
+  .start-app-btn {
+    background: linear-gradient(90deg, #4CAF50, #66BB6A, #81C784);
+    background-size: 300% 100%;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 40px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.4s;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    animation: buttonPulse 2s infinite;
+  }
+
+  .start-app-btn:hover {
+    transform: translateY(-3px);
+    background-position: 100% 0;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .start-app-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* Animations for registration form */
+  @keyframes formSlideIn {
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fieldSlideIn {
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes buttonPulse {
+    0% {
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+    50% {
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+    }
+    100% {
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+  }
+
+  @keyframes popIn {
+    0% {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes successPopIn {
+    0% {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+    70% {
+      transform: scale(1.05);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes bounceIn {
+    0% {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1.1);
+      opacity: 1;
+    }
+    70% {
+      transform: scale(0.9);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-5px); }
+    40%, 80% { transform: translateX(5px); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Your existing AR app styles */
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:#111;color:#eee}
+  /* Splash: dynamic color gradient animation */
+  #splash{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9999;
+    background: linear-gradient(45deg, #6a11cb 0%, #2575fc 25%, #f953c6 50%, #ff7e5f 75%, #43e97b 100%);
+    background-size: 400% 400%; color:#fff; 
+    animation: gradientShift 8s ease infinite;}
+  #splash .card{padding:28px;border-radius:16px;text-align:center;max-width:480px;background:rgba(0,0,0,0.12);backdrop-filter:blur(6px);
+    animation: cardFloat 3s ease-in-out infinite alternate;}
+  #splash h1{margin:0 0 8px 0;font-size:24px;text-shadow:0 6px 18px rgba(0,0,0,0.45)}
+  #splash p{margin:0 0 14px;color:rgba(255,255,255,0.95)}
+  #startBtn{padding:12px 18px;border-radius:12px;border:0;background:linear-gradient(90deg,#fff,#e6f0ff);color:#222;font-weight:700;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;}
+  #startBtn:hover{transform: translateY(-3px); box-shadow: 0 15px 35px rgba(0,0,0,0.3);}
+  @keyframes gradientShift{ 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  @keyframes fadeOut{ to{opacity:0;visibility:hidden} }
+  @keyframes cardFloat{ from{transform: translateY(0px);} to{transform: translateY(-10px);} }
+
+  /* App shell */
+  #app{position:relative;height:100vh;overflow:hidden;display:none}
+  #controls{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:1200}
+  .ctl{background:rgba(0,0,0,0.6);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;transition: background 0.3s ease;}
+  .ctl:hover{background:rgba(0,0,0,0.8);}
+  /* Map & camera */
+  #map, #cameraView, #osmBuildingsView{position:absolute;inset:0}
+  #map{z-index:2}
+  #cameraView{z-index:2;display:none;background:#000}
+  #osmBuildingsView{z-index:2;display:none;background:#0f172a}
+  video#cam{width:100%;height:100%;object-fit:cover}
+  /* AR overlay canvas and labels */
+  canvas#arCanvas{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none}
+  .label { position:absolute; transform:translate(-50%,-50%); z-index:4; pointer-events:auto; }
+  .label .box{ background:rgba(0,0,0,0.75); color:#fff; padding:8px 10px; border-radius:10px; font-size:14px; white-space:nowrap; box-shadow:0 8px 20px rgba(0,0,0,0.6) }
+  .label .meta{ font-size:12px; opacity:0.9; margin-top:6px; color:#ddd }
+
+  /* side panel - HIDDEN in OSM mode */
+  #panel{position:absolute;left:12px;top:12px;z-index:1250;background:rgba(0,0,0,0.6);padding:12px;border-radius:10px;width:340px;color:#fff}
+  #panel select, #panel button, #panel .small, #panel label{width:100%;display:block}
+  #panel select, #panel button{padding:8px;margin-top:8px;border-radius:8px;border:0}
+  #sourceRow{display:flex;gap:8px;margin-top:8px}
+  #infoBox{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:1250;background:rgba(0,0,0,0.75);padding:10px 14px;border-radius:10px}
+
+  /* Search Box - MOVED to OSM Controls */
+  .search-container{margin-bottom:15px}
+  .search-input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #4a5568;background:rgba(255,255,255,0.1);color:white;font-size:14px;margin-bottom:8px}
+  .search-input::placeholder{color:#94a3b8}
+  .search-button{width:100%;padding:10px;background:#3182ce;color:white;border:none;border-radius:8px;cursor:pointer;font-weight:600;transition:background 0.2s;margin-bottom:8px}
+  .search-button:hover{background:#2b6cb0}
+  .search-results{background:rgba(0,0,0,0.9);border-radius:8px;max-height:150px;overflow-y:auto;display:none;margin-top:5px}
+  .search-result-item{padding:8px 12px;cursor:pointer;border-bottom:1px solid #2d3748;transition:background 0.2s}
+  .search-result-item:hover{background:rgba(255,255,255,0.1)}
+  .search-result-item:last-child{border-bottom:none}
+  .search-result-name{font-weight:600;color:white;font-size:13px}
+  .search-result-type{font-size:11px;color:#94a3b8;margin-top:2px}
+
+  /* Map Type Controls */
+  #mapTypeControls{position:absolute;top:70px;right:12px;z-index:1250;background:rgba(0,0,0,0.8);padding:10px;border-radius:10px;display:flex;gap:6px}
+  .map-type-btn{padding:8px 12px;background:#4a5568;color:white;border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;transition:all 0.2s}
+  .map-type-btn:hover{background:#2d3748}
+  .map-type-btn.active{background:#3182ce}
+
+  /* 3D Model Controls */
+  #modelControls{position:absolute;right:12px;top:12px;z-index:1250;background:rgba(0,0,0,0.6);padding:12px;border-radius:10px;width:300px;color:#fff}
+  #modelControls h3{margin:0 0 10px 0;font-size:16px}
+  .model-btn{width:100%;padding:8px;margin:5px 0;border-radius:8px;border:0;background:#4a5568;color:white;cursor:pointer}
+  .model-btn:hover{background:#2d3748}
+  .model-btn.active{background:#3182ce}
+  #modelFile{width:100%;margin:10px 0;color:white}
+  
+  /* 3D Model Viewer */
+  #modelViewer{position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;display:none;background:#1a202c}
+  #closeModel{position:absolute;top:20px;right:20px;z-index:6;background:rgba(0,0,0,0.7);color:white;border:none;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer}
+  #modelInfo{position:absolute;bottom:20px;left:20px;background:rgba(0,0,0,0.7);color:white;padding:10px;border-radius:8px;max-width:300px}
+
+  /* Google Earth  Controls */
+  #earthControls{position:absolute;right:12px;top:12px;z-index:1250;background:rgba(0,0,0,0.6);padding:12px;border-radius:10px;width:300px;color:#fff;display:none}
+  #earthControls h3{margin:0 0 10px 0;font-size:16px}
+  .earth-btn{width:100%;padding:8px;margin:5px 0;border-radius:8px;border:0;background:#4a5568;color:white;cursor:pointer}
+  .earth-btn:hover{background:#2d3748}
+  .earth-btn.primary{background:#3182ce}
+  .earth-btn.primary:hover{background:#2b6cb0}
+  .earth-feature{display:flex;align-items:center;margin:8px 0;font-size:14px}
+  .earth-feature .icon{margin-right:8px;font-size:16px}
+  .earth-info{margin-top:12px;padding-top:12px;border-top:1px solid #4a5568;font-size:13px;line-height:1.4}
+  
+  /* OSM Buildings Controls - UPDATED with search */
+  #osmControls{position:absolute;right:12px;top:12px;z-index:1250;background:rgba(0,0,0,0.8);padding:16px;border-radius:12px;width:340px;color:#fff;display:none;box-shadow:0 8px 25px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);max-height:90vh;overflow-y:auto}
+  #osmControls h3{margin:0 0 15px 0;font-size:18px;text-align:center;color:#fff;font-weight:600}
+  .osm-btn{width:100%;padding:10px 12px;margin:6px 0;border-radius:8px;border:0;background:#4a5568;color:white;cursor:pointer;font-size:14px;transition:all 0.2s ease}
+  .osm-btn:hover{background:#2d3748}
+  .osm-btn.primary{background:#3182ce}
+  .osm-btn.primary:hover{background:#2b6cb0}
+  .osm-control-group{margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.1)}
+  .osm-control-group:last-child{margin-bottom:0;border-bottom:none}
+  .osm-control-label{display:block;font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+  .osm-control-value{font-size:20px;font-weight:400;color:#f8fafc;margin-bottom:8px;letter-spacing:0.5px;text-align:center;background:rgba(255,255,255,0.1);padding:8px;border-radius:6px}
+  .osm-slider{width:100%;height:6px;background:#334155;border-radius:3px;outline:none;-webkit-appearance:none;margin-bottom:12px}
+  .osm-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#3b82f6;cursor:pointer;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3)}
+  .osm-control-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;justify-content:center}
+  .osm-control-btn{width:36px;height:36px;border:none;background:#334155;color:white;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;font-weight:bold}
+  .osm-control-btn:hover{background:#3b82f6;transform:scale(1.05)}
+  .osm-auto-rotate-btn{width:100%;padding:12px;background:#334155;color:white;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;margin-top:10px;transition:all 0.2s}
+  .osm-auto-rotate-btn.active{background:#3b82f6}
+  .osm-auto-rotate-btn:hover{background:#475569}
+  .osm-auto-rotate-btn.active:hover{background:#2563eb}
+  .osm-divider{height:1px;background:#334155;margin:15px 0}
+  .osm-locations-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .osm-location-btn{padding:10px 12px;background:#334155;color:#e2e8f0;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all 0.2s;text-align:center}
+  .osm-location-btn:hover{background:#3b82f6;color:white;transform:translateY(-1px)}
+  .osm-location-btn.current-location{background:#3b82f6;color:white}
+  
+  /* routing attribution small */
+  .leaflet-routing-container { font-size: 13px }
+  
+  /* Building dots in AR view */
+  .building-dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 10px rgba(255,255,255,0.7);
+    z-index: 5;
+  }
+  
+  /* Mini map in AR view */
+  #miniMap {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 200px;
+    height: 200px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+    border: 2px solid rgba(255,255,255,0.8);
+    z-index: 10;
+  }
+  
+  /* Direction indicator - FIXED with proper positioning and rotation */
+  .direction-indicator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-left: 25px solid transparent;
+    border-right: 25px solid transparent;
+    border-bottom: 50px solid #1e90ff;
+    transform-origin: 50% 100%;
+    z-index: 11;
+    filter: drop-shadow(0 0 20px rgba(30, 144, 255, 0.8));
+    transition: all 0.2s ease-out;
+    pointer-events: none;
+  }
+  
+  .direction-indicator::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: -15px;
+    width: 30px;
+    height: 30px;
+    background: radial-gradient(circle, rgba(30, 144, 255, 0.4) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+  
+  @keyframes pulseGlow {
+    0%, 100% { 
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    50% { 
+      transform: scale(1.3);
+      opacity: 1;
+    }
+  }
+  
+  @keyframes floatArrow {
+    0%, 100% { 
+      transform: translate(-50%, -50%) rotate(var(--arrow-rotation)) translateY(0px);
+    }
+    50% { 
+      transform: translate(-50%, -50%) rotate(var(--arrow-rotation)) translateY(-5px);
+    }
+  }
+  
+  /* Navigation instructions - MOVED LOWER */
+  #navigationInfo {
+    position: absolute;
+    top: 120px;
+    right: 20px;
+    background: rgba(0,0,0,0.9);
+    color: white;
+    padding: 15px 18px;
+    border-radius: 12px;
+    max-width: 300px;
+    z-index: 10;
+    font-size: 14px;
+    backdrop-filter: blur(10px);
+    border-left: 4px solid #1e90ff;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+  }
+  
+  .distance-bar {
+    height: 6px;
+    background: linear-gradient(90deg, #4CAF50, #FFC107, #F44336);
+    border-radius: 3px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  
+  .distance-progress {
+    height: 100%;
+    background: #1e90ff;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  
+  /* Arrival Notification */
+  .arrival-notification {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(135deg, #4CAF50, #45a049);
+    color: white;
+    padding: 20px 30px;
+    border-radius: 15px;
+    text-align: center;
+    z-index: 1000;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    animation: popIn 0.5s ease-out;
+    max-width: 300px;
+  }
+  
+  .arrival-notification h3 {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+  }
+  
+  .arrival-notification p {
+    margin: 0;
+    font-size: 14px;
+    opacity: 0.9;
+  }
+  
+  @keyframes popIn {
+    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+    70% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  }
+  
+  /* Route line in mini map */
+  .mini-route-line {
+    stroke: #1e90ff;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    opacity: 0.8;
+  }
+  
+  /* Direction Guide - IMPROVED VISUAL HIERARCHY */
+  .direction-guide {
+    position: absolute;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.9);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    z-index: 15;
+    font-size: 14px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    min-width: 280px;
+  }
+  
+  .direction-guide .building-name {
+    font-weight: bold;
+    font-size: 16px;
+    margin-bottom: 5px;
+    color: #1e90ff;
+  }
+  
+  .direction-guide .bearing-info {
+    font-size: 13px;
+    opacity: 0.9;
+    line-height: 1.4;
+  }
+  
+  .bearing-value {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    color: #4CAF50;
+  }
+  
+  .distance-value {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    color: #FF9800;
+  }
+  
+  /* Compass for direction reference */
+  .compass {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 70px;
+    height: 70px;
+    background: rgba(0,0,0,0.8);
+    border-radius: 50%;
+    z-index: 15;
+    border: 2px solid rgba(255,255,255,0.3);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  
+  .compass-inner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50px;
+    height: 50px;
+    transform: translate(-50%, -50%);
+  }
+  
+  .compass-north {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ff4444;
+    font-weight: bold;
+    font-size: 11px;
+  }
+  
+  .compass-needle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 22px;
+    background: #1e90ff;
+    transform-origin: 50% 100%;
+    transform: translate(-50%, -100%) rotate(0deg);
+    transition: transform 0.1s ease-out;
+    border-radius: 2px;
+  }
+  
+  .compass-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: #1e90ff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+  
+  .compass-degree {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #fff;
+    background: rgba(0,0,0,0.7);
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- User Registration Form - SHOWS FIRST -->
+<div id="userRegistration">
+  <div class="floating-shapes-form">
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+  </div>
+  
+  <div class="registration-container">
+    <div class="registration-header">
+      <h1 class="registration-title">User Registration</h1>
+      <p class="registration-description">Please complete this one-time registration to use the AR Campus Navigator</p>
+    </div>
+    
+    <div class="success-message" id="successMessage">
+      <i class="fas fa-check-circle" style="color: #34a853; margin-right: 10px;"></i>
+      <strong>Thank you!</strong> Your information has been submitted successfully. You can now start the app.
+    </div>
+    
+    <div class="error-message-general" id="errorMessage">
+      <i class="fas fa-exclamation-triangle" style="color: #d93025; margin-right: 10px;"></i>
+      <strong>Error:</strong> There was a problem submitting your form. Please try again.
+    </div>
+    
+    <div class="loading" id="loadingIndicator">
+      <div class="spinner"></div>
+      <p>Submitting your information...</p>
+    </div>
+    
+    <form id="userForm">
+      <div class="form-group">
+        <label for="name" class="form-label">
+          Full Name <span class="required-star">*</span>
+        </label>
+        <input type="text" id="name" class="form-input" placeholder="Enter your full name">
+        <div class="error-message" id="nameError">
+          <i class="fas fa-exclamation-circle"></i> Please enter your full name
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="phone" class="form-label">
+          Phone Number <span class="required-star">*</span>
+        </label>
+        <input type="tel" id="phone" class="form-input" placeholder="Enter your phone number">
+        <div class="error-message" id="phoneError">
+          <i class="fas fa-exclamation-circle"></i> Please enter a valid phone number
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="email" class="form-label">
+          Email Address <span class="required-star">*</span>
+        </label>
+        <input type="email" id="email" class="form-input" 
+       placeholder="Enter your email address" required>
+
+        
+      </div>
+      
+      <div class="form-group">
+        <label for="address" class="form-label">
+          Address <span class="required-star">*</span>
+        </label>
+        <input type="text" id="address" class="form-input" placeholder="Enter your complete address">
+        <div class="error-message" id="addressError">
+          <i class="fas fa-exclamation-circle"></i> Please enter your address
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="city" class="form-label">
+          City <span class="required-star">*</span>
+        </label>
+        <input type="text" id="city" class="form-input" placeholder="Enter your city">
+        <div class="error-message" id="cityError">
+          <i class="fas fa-exclamation-circle"></i> Please enter your city
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="country" class="form-label">
+          Country <span class="required-star">*</span>
+        </label>
+        <input type="text" id="country" class="form-input" placeholder="Enter your country">
+        <div class="error-message" id="countryError">
+          <i class="fas fa-exclamation-circle"></i> Please enter your country
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="age" class="form-label">
+          Age <span class="required-star">*</span>
+        </label>
+        <input type="number" id="age" class="form-input" placeholder="Enter your age" min="1" max="120">
+        <div class="error-message" id="ageError">
+          <i class="fas fa-exclamation-circle"></i> Please enter a valid age (1-120)
+        </div>
+      </div>
+      
+      <button type="submit" class="submit-btn" id="submitBtn">
+        <i class="fas fa-paper-plane"></i> Submit Form
+      </button>
+    </form>
+    
+    <div class="emailjs-info">
+      <i class="fas fa-info-circle"></i> This form uses EmailJS service ID: <strong>service_9eurypr</strong> to send submissions to <strong>thakurnikee47@gmail.com</strong>
+    </div>
+  </div>
+</div>
+
+<!-- Success Screen - SHOWS AFTER FORM SUBMISSION -->
+<div id="successScreen">
+  <div class="floating-shapes-form">
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+    <div class="shape-form"></div>
+  </div>
+  
+  <div class="success-container">
+    <div class="success-icon">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    
+    <h1 class="success-title">Congratulations!</h1>
+    
+    <p class="success-message-text">
+      Thank you for completing the registration form.<br>
+      You are now ready to use the AR Campus Navigator app.
+    </p>
+    
+    <button class="start-app-btn" id="startAppBtn">
+      <i class="fas fa-rocket"></i> Start the App
+    </button>
+  </div>
+</div>
+
+<!-- Your existing splash screen - SHOWS AFTER SUCCESS SCREEN -->
+<div id="splash">
+  <div class="card">
+    <h1>Welcome to Augmented Reality App</h1>
+    <p><strong>Name:</strong> Dipendra Kumar Thakur<br>AR Campus Navigator — WRC Paschimanchal Campus</p>
+    <button id="startBtn">Start the App</button>
+  </div>
+</div>
+
+<!-- Your existing app structure -->
+<div id="app">
+  <!-- ALL YOUR EXISTING APP HTML CODE REMAINS EXACTLY THE SAME -->
+  <div id="controls">
+    <button class="ctl" id="mapBtn"> Map Mode</button>
+    <button class="ctl" id="arBtn"> AR Navigation Mode</button>
+    <button class="ctl" id="modelBtn"> 3D Models</button>
+    <button class="ctl" id="earthBtn"> Google Earth</button>
+    <button class="ctl" id="osmBtn"> OSM Buildings</button>
+  </div>
+
+  <!-- Map Type Controls -->
+  <div id="mapTypeControls" style="display:none">
+    <button class="map-type-btn active" data-type="osm">Standard</button>
+    <button class="map-type-btn" data-type="satellite">Satellite</button>
+    <button class="map-type-btn" data-type="terrain">Terrain</button>
+    <button class="map-type-btn" data-type="cycle">Cycle</button>
+    <button class="map-type-btn" data-type="transport">Transport</button>
+  </div>
+
+  <!-- Building selection panel - HIDDEN in OSM mode -->
+  <div id="panel">
+    <label><strong>Choose building (fixed campus list / or load OSM)</strong></label>
+    <select id="buildingSelect"><option value="">— Loading —</option></select>
+
+    <div id="sourceRow">
+      <button id="useFixed" title="Use fixed campus list">Fixed campus</button>
+      <button id="useOSM" title="Load buildings from OpenStreetMap">Load OSM</button>
+    </div>
+
+    <button id="refreshBlds"> Refresh nearby buildings</button>
+    <div class="small" style="margin-top:8px">When a building is selected, the shortest route will be shown on the map and AR will highlight it when you face its direction.</div>
+  </div>
+
+  <!-- 3D Model Controls -->
+  <div id="modelControls" style="display:none">
+    <h3>3D Building Models</h3>
+    <button class="model-btn" id="viewRIC">View RIC Building 3D</button>
+    <button class="model-btn" id="viewAdmin">View Admin Building 3D</button>
+    <button class="model-btn" id="viewLibrary">View Library 3D</button>
+    <button class="model-btn" id="viewGeomatics">View Geomatics 3D</button>
+    
+    <div style="margin:15px 0;border-top:1px solid #4a5568;padding-top:10px">
+      <label><strong>Import Custom 3D Model</strong></label>
+      <input type="file" id="modelFile" accept=".gltf,.glb,.obj,.fbx,.dae">
+      <button class="model-btn" id="loadCustomModel">Load Custom Model</button>
+    </div>
+    
+    <div class="small" style="margin-top:8px">Supported formats: GLTF, GLB, OBJ, FBX, DAE</div>
+  </div>
+
+  <!-- Google Earth  Controls -->
+  <div id="earthControls" style="display:none">
+    <h3> Google Earth</h3>
+    <p style="margin:0 0 12px 0;font-size:14px">Desktop application for immersive 3D Earth exploration</p>
+    
+    <button class="earth-btn primary" id="downloadEarth">Download Google Earth</button>
+    
+    <div style="margin:15px 0;border-top:1px solid #4a5568;padding-top:10px">
+      <h4 style="margin:0 0 8px 0;font-size:14px">Key Features:</h4>
+      <div class="earth-feature"><span class="icon"></span> High-resolution 3D global imagery</div>
+      <div class="earth-feature"><span class="icon"></span> Historical imagery viewer</div>
+      <div class="earth-feature"><span class="icon"></span> Advanced measurement tools</div>
+      <div class="earth-feature"><span class="icon"></span> GIS data import capabilities</div>
+      <div class="earth-feature"><span class="icon"></span> Movie creation and tour recording</div>
+      <div class="earth-feature"><span class="icon"></span> High-resolution printing</div>
+    </div>
+    
+    <div class="earth-info">
+      <strong>System Requirements:</strong><br>
+      • Windows 7 or later<br>
+      • 2GB RAM minimum, 4GB recommended<br>
+      • 2GB free disk space<br>
+      • DirectX 9 or OpenGL 1.4 compatible graphics card
+    </div>
+    
+    <div class="earth-info">
+      <strong>Integration with this app:</strong><br>
+      Use Google Earth  for detailed 3D visualization and planning, then use this AR app for on-site navigation.
+    </div>
+  </div>
+
+  <!-- OSM Buildings Controls - UPDATED with integrated search -->
+  <div id="osmControls" style="display:none">
+    <h3>🏛️ OSM Buildings 3D</h3>
+    
+    <!-- Search Section - ADDED here -->
+    <div class="search-container">
+      <div class="osm-control-label">WORLDWIDE LOCATION SEARCH</div>
+      <input type="text" class="search-input" id="osmSearchInput" placeholder="Search any location worldwide...">
+      <button class="search-button" id="osmSearchButton">Search Location</button>
+      <div class="search-results" id="osmSearchResults"></div>
+    </div>
+
+    <div class="osm-control-group">
+      <div class="osm-control-label">TILT</div>
+      <div class="osm-control-value" id="osmTiltValue">0°</div>
+      <input type="range" min="0" max="80" value="0" class="osm-slider" id="osmTiltSlider">
+      <div class="osm-control-row">
+        <button class="osm-control-btn" id="osmTiltDown">-</button>
+        <button class="osm-control-btn" id="osmTiltUp">+</button>
+      </div>
+    </div>
+    
+    <div class="osm-control-group">
+      <div class="osm-control-label">ROTATION</div>
+      <div class="osm-control-value" id="osmRotationValue">0°</div>
+      <input type="range" min="0" max="360" value="0" class="osm-slider" id="osmRotationSlider">
+      <div class="osm-control-row">
+        <button class="osm-control-btn" id="osmRotateLeft">←</button>
+        <button class="osm-control-btn" id="osmRotateRight">→</button>
+      </div>
+      <button class="osm-auto-rotate-btn" id="osmToggleRotation">Auto Rotate</button>
+    </div>
+    
+    <div class="osm-control-group">
+      <div class="osm-control-label">ZOOM</div>
+      <div class="osm-control-value" id="osmZoomValue">16</div>
+      <input type="range" min="15" max="20" value="16" class="osm-slider" id="osmZoomSlider">
+      <div class="osm-control-row">
+        <button class="osm-control-btn" id="osmZoomOut">-</button>
+        <button class="osm-control-btn" id="osmZoomIn">+</button>
+      </div>
+    </div>
+    
+    <div class="osm-control-group">
+      <div class="osm-control-label">QUICK LOCATIONS</div>
+      <div class="osm-locations-grid">
+        <button class="osm-location-btn current-location" id="osmCurrentLocationBtn"> My Location</button>
+        <button class="osm-location-btn" data-lat="40.7128" data-lon="-74.0060">New York</button>
+        <button class="osm-location-btn" data-lat="51.5074" data-lon="-0.1278">London</button>
+        <button class="osm-location-btn" data-lat="35.6762" data-lon="139.6503">Tokyo</button>
+        <button class="osm-location-btn" data-lat="48.8566" data-lon="2.3522">Paris</button>
+        <button class="osm-location-btn" data-lat="37.7749" data-lon="-122.4194">San Francisco</button>
+      </div>
+    </div>
+    
+    <button class="osm-btn primary" id="osmResetView" style="width:100%;padding:12px;margin-top:10px">Reset to My Location</button>
+  </div>
+
+  <div id="map"></div>
+
+  <div id="cameraView">
+    <video id="cam" autoplay playsinline muted></video>
+    <canvas id="arCanvas"></canvas>
+    
+    <!-- Direction Guide -->
+    <div class="direction-guide" id="directionGuide" style="display:none">
+      <div class="building-name" id="guideBuildingName">Building Name</div>
+      <div class="bearing-info" id="guideBearingInfo">Bearing: <span class="bearing-value">0.00°</span> • Distance: <span class="distance-value">0.00m</span></div>
+    </div>
+    
+    <!-- Compass for direction reference -->
+    <div class="compass">
+      <div class="compass-inner">
+        <div class="compass-north">N</div>
+        <div class="compass-needle" id="compassNeedle"></div>
+        <div class="compass-center"></div>
+        <div class="compass-degree" id="compassDegree">0°</div>
+      </div>
+    </div>
+    
+    <!-- Mini map for AR navigation -->
+    <div id="miniMap"></div>
+    <div class="direction-indicator" id="directionIndicator"></div>
+    
+    <!-- Navigation instructions -->
+    <div id="navigationInfo">
+      <div id="navText">Select a destination to begin navigation</div>
+      <div class="distance-bar">
+        <div class="distance-progress" style="width: 0%"></div>
+      </div>
+    </div>
+    
+    <!-- labels and dots will be created dynamically -->
+  </div>
+
+  <!-- OSM Buildings View -->
+  <div id="osmBuildingsView"></div>
+
+  <!-- 3D Model Viewer -->
+  <div id="modelViewer">
+    <button id="closeModel">✕</button>
+    <div id="modelInfo">Loading 3D model...</div>
+  </div>
+
+  <div id="infoBox">Awaiting location & orientation...</div>
+</div>
+
+<!-- libraries -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+<script src="https://cdn.osmbuildings.org/4.1.1/OSMBuildings.js"></script>
+
+<script>
+// Initialize EmailJS with your credentials
+emailjs.init("sdAysFwjmUleDn5sY");
+
+// Check if user has already registered
+function hasUserRegistered() {
+  return localStorage.getItem('arUserRegistered') === 'true';
+}
+
+// Mark user as registered
+function markUserAsRegistered() {
+  localStorage.setItem('arUserRegistered', 'true');
+}
+
+// Show registration form
+function showRegistrationForm() {
+  document.getElementById('userRegistration').style.display = 'flex';
+  document.getElementById('successScreen').style.display = 'none';
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+}
+
+// Hide registration form and show success screen
+function hideRegistrationFormAndShowSuccess() {
+  document.getElementById('userRegistration').style.display = 'none';
+  document.getElementById('successScreen').style.display = 'flex';
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+}
+
+// Hide success screen and show splash screen
+function hideSuccessScreenAndShowSplash() {
+  document.getElementById('successScreen').style.display = 'none';
+  document.getElementById('splash').style.display = 'flex';
+  document.getElementById('userRegistration').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+}
+
+// Hide splash screen and show app
+function hideSplashAndShowApp() {
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('userRegistration').style.display = 'none';
+  document.getElementById('successScreen').style.display = 'none';
+  
+  // Initialize the app
+  initMap();
+  startLocationWatch();
+  requestOrientationPermission();
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  loadFixedBuildings();
+  showMapMode();
+  init3DViewer();
+}
+
+// Handle form submission
+document.getElementById('userForm').addEventListener('submit', function(event) {
+  event.preventDefault();
+  console.log('Form submitted');
+  
+  // Reset error messages
+  const errorMessages = document.querySelectorAll('.error-message');
+  errorMessages.forEach(msg => {
+    msg.style.display = 'none';
+  });
+  
+  document.getElementById('errorMessage').style.display = 'none';
+  document.getElementById('successMessage').style.display = 'none';
+  
+  let isValid = true;
+  
+  // Validate name
+  const name = document.getElementById('name').value.trim();
+  if (name === '') {
+    document.getElementById('nameError').style.display = 'block';
+    isValid = false;
+  }
+  
+  // Validate phone
+  const phone = document.getElementById('phone').value.trim();
+  const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+  if (!phoneRegex.test(phone)) {
+    document.getElementById('phoneError').style.display = 'block';
+    isValid = false;
+  }
+  
+  // Validate email
+  const email = document.getElementById('email').value.trim();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    document.getElementById('emailError').style.display = 'block';
+    isValid = false;
+  }
+  
+  // Validate address
+  const address = document.getElementById('address').value.trim();
+  if (address === '') {
+    document.getElementById('addressError').style.display = 'block';
+    isValid = false;
+  }
+  
+  // Validate city
+  const city = document.getElementById('city').value.trim();
+  if (city === '') {
+    document.getElementById('cityError').style.display = 'block';
+    isValid = false;
+  }
+  
+  // Validate country
+  const country = document.getElementById('country').value.trim();
+  if (country === '') {
+    document.getElementById('countryError').style.display = 'block';
+    isValid = false;
+  }
+  
+  // Validate age
+  const age = parseInt(document.getElementById('age').value);
+  if (isNaN(age) || age < 1 || age > 120) {
+    document.getElementById('ageError').style.display = 'block';
+    isValid = false;
+  }
+  
+  // If form is valid, submit via EmailJS
+  if (isValid) {
+    console.log('Form is valid, submitting...');
+    submitRegistrationForm(name, phone, email, address, city, country, age);
+  } else {
+    console.log('Form validation failed');
+  }
+});
+
+// Submit registration form
+function submitRegistrationForm(name, phone, email, address, city, country, age) {
+  console.log('Starting form submission...');
+  
+  // Show loading indicator
+  document.getElementById('loadingIndicator').style.display = 'block';
+  document.getElementById('submitBtn').disabled = true;
+  
+  // Prepare email template parameters
+  const templateParams = {
+    to_email: 'thakurnikee47@gmail.com',
+    from_name: name,
+    from_email: email,
+    phone: phone,
+    address: address,
+    city: city,
+    country: country,
+    age: age,
+    submission_date: new Date().toLocaleString()
+  };
+  
+  console.log('Sending email with params:', templateParams);
+  
+ emailjs.send('service_pckopbg', 'template_rw44v3b', templateParams)
+
+
+    .then(function(response) {
+      console.log('SUCCESS!', response.status, response.text);
+      
+      // Hide loading indicator
+      document.getElementById('loadingIndicator').style.display = 'none';
+      
+      // Show success message
+      document.getElementById('successMessage').style.display = 'block';
+      
+      // Mark user as registered
+      markUserAsRegistered();
+      
+      // Hide form and show success screen after 2 seconds
+      setTimeout(() => {
+        hideRegistrationFormAndShowSuccess();
+      }, 2000);
+    })
+    .catch(function(error) {
+      console.log('FAILED...', error);
+      
+      // Hide loading indicator
+      document.getElementById('loadingIndicator').style.display = 'none';
+      
+      // Show error message
+      document.getElementById('errorMessage').style.display = 'block';
+      
+      // Re-enable submit button
+      document.getElementById('submitBtn').disabled = false;
+    });
+}
+
+// FIXED: Start app function - now properly starts the app
+document.getElementById('startAppBtn').addEventListener('click', function() {
+  console.log('Start app button clicked');
+  
+  // Hide success screen and show splash screen
+  hideSuccessScreenAndShowSplash();
+});
+
+// FIXED: Start button in splash screen
+document.getElementById('startBtn').addEventListener('click', function() {
+  console.log('Start button clicked');
+  
+  // Hide splash screen and show app
+  hideSplashAndShowApp();
+});
+
+// Check registration status when page loads
+window.addEventListener('DOMContentLoaded', function() {
+  console.log('Page loaded, checking registration status...');
+  
+  if (hasUserRegistered()) {
+    console.log('User already registered, showing splash screen');
+    // User already registered, show splash screen directly
+    hideSuccessScreenAndShowSplash();
+  } else {
+    console.log('User not registered, showing registration form');
+    // User not registered, show registration form
+    showRegistrationForm();
+  }
+});
+
+/* Enhanced AR Campus Navigator with 3D Models, Google Earth Pro, and OSM Buildings Integration */
+const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+const BUILDING_FETCH_RADIUS = 350;
+const VISIBILITY_ANGLE = 20;
+const BUILDING_DOT_SIZE = 12;
+const ARRIVAL_DISTANCE = 15;
+
+// UI Elements
+const startBtn = document.getElementById('startBtn');
+const splash = document.getElementById('splash');
+const appDiv = document.getElementById('app');
+const mapBtn = document.getElementById('mapBtn');
+const arBtn = document.getElementById('arBtn');
+const modelBtn = document.getElementById('modelBtn');
+const earthBtn = document.getElementById('earthBtn');
+const osmBtn = document.getElementById('osmBtn');
+const buildingSelect = document.getElementById('buildingSelect');
+const refreshBldsBtn = document.getElementById('refreshBlds');
+const useFixedBtn = document.getElementById('useFixed');
+const useOSMBtn = document.getElementById('useOSM');
+const camVideo = document.getElementById('cam');
+const cameraView = document.getElementById('cameraView');
+const osmBuildingsView = document.getElementById('osmBuildingsView');
+const arCanvas = document.getElementById('arCanvas');
+const ctx = arCanvas.getContext('2d');
+const infoBox = document.getElementById('infoBox');
+const miniMapDiv = document.getElementById('miniMap');
+const directionIndicator = document.getElementById('directionIndicator');
+const navText = document.getElementById('navText');
+const distanceProgress = document.querySelector('.distance-progress');
+const modelControls = document.getElementById('modelControls');
+const earthControls = document.getElementById('earthControls');
+const osmControls = document.getElementById('osmControls');
+const modelViewer = document.getElementById('modelViewer');
+const closeModel = document.getElementById('closeModel');
+const modelInfo = document.getElementById('modelInfo');
+const modelFile = document.getElementById('modelFile');
+const loadCustomModel = document.getElementById('loadCustomModel');
+const downloadEarth = document.getElementById('downloadEarth');
+
+// OSM Search elements
+const osmSearchInput = document.getElementById('osmSearchInput');
+const osmSearchButton = document.getElementById('osmSearchButton');
+const osmSearchResults = document.getElementById('osmSearchResults');
+
+// Map type controls
+const mapTypeControls = document.getElementById('mapTypeControls');
+const mapTypeButtons = document.querySelectorAll('.map-type-btn');
+
+// OSM Buildings Controls
+const osmTiltValue = document.getElementById('osmTiltValue');
+const osmTiltSlider = document.getElementById('osmTiltSlider');
+const osmTiltDown = document.getElementById('osmTiltDown');
+const osmTiltUp = document.getElementById('osmTiltUp');
+const osmRotationValue = document.getElementById('osmRotationValue');
+const osmRotationSlider = document.getElementById('osmRotationSlider');
+const osmRotateLeft = document.getElementById('osmRotateLeft');
+const osmRotateRight = document.getElementById('osmRotateRight');
+const osmToggleRotation = document.getElementById('osmToggleRotation');
+const osmZoomValue = document.getElementById('osmZoomValue');
+const osmZoomSlider = document.getElementById('osmZoomSlider');
+const osmZoomOut = document.getElementById('osmZoomOut');
+const osmZoomIn = document.getElementById('osmZoomIn');
+const osmCurrentLocationBtn = document.getElementById('osmCurrentLocationBtn');
+const osmResetView = document.getElementById('osmResetView');
+
+// Direction guide elements
+const directionGuide = document.getElementById('directionGuide');
+const guideBuildingName = document.getElementById('guideBuildingName');
+const guideBearingInfo = document.getElementById('guideBearingInfo');
+const compassNeedle = document.getElementById('compassNeedle');
+const compassDegree = document.getElementById('compassDegree');
+
+// 3D Model buttons
+const viewRIC = document.getElementById('viewRIC');
+const viewAdmin = document.getElementById('viewAdmin');
+const viewLibrary = document.getElementById('viewLibrary');
+const viewGeomatics = document.getElementById('viewGeomatics');
+
+let map, userMarker, userPos = null, deviceHeading = 0;
+let buildingLayers = [];
+let selectedBuildingId = null;
+let watchId = null;
+let camStream = null;
+let routingControl = null;
+let usingFixed = true;
+let domLabel = null;
+let buildingDots = [];
+let miniMap = null;
+let miniUserMarker = null;
+let miniRouteLine = null;
+let miniDestinationMarker = null;
+let routeToBuilding = null;
+let totalDistance = 0;
+let arrivalShown = false;
+let currentDestination = null;
+
+// Map layers
+let currentMapLayer = null;
+let mapLayers = {
+    osm: null,
+    satellite: null,
+    satellite2: null,
+    satellite3: null,
+    terrain: null,
+    cycle: null,
+    transport: null
+};
+
+// OSM Buildings variables
+let osmMap = null;
+let currentTilt = 0;
+let currentRotation = 0;
+let currentZoom = 16;
+let isRotating = false;
+let rotationAnimationId = null;
+let lastRenderTime = 0;
+const targetFPS = 60;
+const frameInterval = 1000 / targetFPS;
+
+// Three.js variables
+let scene, camera, renderer, model = null;
+let currentModelName = '';
+
+// Color palette for building dots
+const BUILDING_COLORS = [
+    '#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE',
+    '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE',
+    '#B2FF59', '#EEFF41', '#FFFF00', '#FFD740', '#FFAB40',
+    '#FF6E40', '#4DB6AC', '#7986CB', '#9575CD', '#F06292'
+];
+
+// Fixed campus building list with 3D model information
+const FIXED_BUILDINGS = [
+    { 
+        id:'ric', 
+        name:'RIC Building', 
+        lat:28.255072, 
+        lon:83.976381,
+        modelUrl: 'models/ric_building.glb',
+        description: 'Research and Innovation Center - Main research facility'
+    },
+    { 
+        id:'admin', 
+        name:'Administrative Building', 
+        lat:28.255481, 
+        lon:83.976911,
+        modelUrl: 'models/admin_building.glb',
+        description: 'Main administrative building housing offices'
+    },
+    { 
+        id:'library', 
+        name:'Library', 
+        lat:28.254474527560493, 
+        lon:83.97617224573867,
+        modelUrl: 'models/library.glb',
+        description: 'Central library with study areas and resources'
+    },
+    { 
+        id:'geom', 
+        name:'Geomatics Department', 
+        lat:28.25416362191273, 
+        lon:83.97671891296828,
+        modelUrl: 'models/geomatics.glb',
+        description: 'Department of Geomatics Engineering'
+    },
+    { 
+        id:'caf', 
+        name:'Cafeteria', 
+        lat:28.253752945230495, 
+        lon:83.97758682897026,
+        modelUrl: 'models/cafeteria.glb',
+        description: 'Student cafeteria and food court'
+    },
+    { 
+        id:'park', 
+        name:'Park & Fountain', 
+        lat:28.255850, 
+        lon:83.976894,
+        modelUrl: 'models/park.glb',
+        description: 'Central park area with fountain'
+    }
+];
+
+// Sample 3D model URLs
+const MODEL_URLS = {
+    'ric': 'https://cdn.jsdelivr.net/gh/mrdoob/three.js/dev/examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf',
+    'admin': 'https://cdn.jsdelivr.net/gh/mrdoob/three.js/dev/examples/models/gltf/FlightHelmet/glTF/FlightHelmet.gltf',
+    'library': 'https://cdn.jsdelivr.net/gh/mrdoob/three.js/dev/examples/models/gltf/SciFiHelmet/glTF/SciFiHelmet.gltf',
+    'geomatics': 'https://cdn.jsdelivr.net/gh/mrdoob/three.js/dev/examples/models/gltf/Sponza/glTF/Sponza.gltf'
+};
+
+// Utilities
+function toRad(d){return d*Math.PI/180;}
+function toDeg(r){return r*180/Math.PI;}
+function haversine(lat1,lon1,lat2,lon2){
+    const R=6371000; const dLat=toRad(lat2-lat1); const dLon=toRad(lon2-lon1);
+    const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+    return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function bearing(lat1,lon1,lat2,lon2){
+    const y = Math.sin(toRad(lon2-lon1)) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1))*Math.sin(toRad(lat2)) - Math.sin(toRad(lat1))*Math.cos(toRad(lat2))*Math.cos(toRad(lon2-lon1));
+    let br = toDeg(Math.atan2(y,x)); br=(br+360)%360; return br;
+}
+function latLonToENU(lat0,lon0,lat,lon){
+    const x = (lon - lon0) * Math.PI/180 * 6378137 * Math.cos(toRad(lat0));
+    const z = (lat - lat0) * Math.PI/180 * 6378137;
+    return { x, z };
+}
+
+// Initialize Leaflet map with multiple layers
+function initMap(){
+    map = L.map('map', { zoomControl:true }).setView([28.2550,83.9765], 18);
+    
+    // Define multiple map layers
+    mapLayers.osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+    });
+    
+    mapLayers.satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 23,
+        attribution: '© Esri, Maxar, Earthstar Geographics'
+    });
+    
+    mapLayers.satellite2 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        maxZoom: 22,
+        attribution: '© Google'
+    });
+    
+    mapLayers.satellite3 = L.tileLayer('https://ecn.t3.tiles.virtualearth.net/tiles/a{q}.jpeg?g=1', {
+        maxZoom: 21,
+        attribution: '© Microsoft Bing Maps',
+        subdomains: ['t0', 't1', 't2', 't3']
+    });
+    
+    mapLayers.terrain = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 17,
+        attribution: '© OpenTopoMap contributors'
+    });
+    
+    mapLayers.cycle = L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
+        maxZoom: 20,
+        attribution: '© CyclOSM contributors'
+    });
+    
+    mapLayers.transport = L.tileLayer('https://tile.memomaps.de/tilegen/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap contributors'
+    });
+    
+    // Add default layer
+    currentMapLayer = mapLayers.osm;
+    currentMapLayer.addTo(map);
+    
+    L.control.zoom({ position: 'topright' }).addTo(map);
+}
+
+// Change map type
+function changeMapType(type) {
+    if (currentMapLayer) {
+        map.removeLayer(currentMapLayer);
+    }
+    
+    if (type === 'satellite') {
+        const satelliteProviders = [
+            mapLayers.satellite2,
+            mapLayers.satellite,
+            mapLayers.satellite3,
+        ];
+        
+        let providerAdded = false;
+        for (let provider of satelliteProviders) {
+            try {
+                currentMapLayer = provider;
+                currentMapLayer.addTo(map);
+                providerAdded = true;
+                console.log(`Using satellite provider: ${provider._url}`);
+                break;
+            } catch (e) {
+                console.log(`Satellite provider failed: ${e.message}`);
+                continue;
+            }
+        }
+        
+        if (!providerAdded) {
+            currentMapLayer = mapLayers.osm;
+            currentMapLayer.addTo(map);
+            infoBox.textContent = 'Satellite not available, using standard map';
+        }
+        
+        if (map.getZoom() < 18) {
+            map.setZoom(18);
+        }
+    } else {
+        currentMapLayer = mapLayers[type];
+        if (currentMapLayer) {
+            currentMapLayer.addTo(map);
+        }
+    }
+    
+    // Update active button
+    mapTypeButtons.forEach(btn => {
+        if (btn.getAttribute('data-type') === type) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+}
+
+// Search for locations worldwide
+async function searchLocation(query) {
+    if (!query || query.length < 3) {
+        osmSearchResults.style.display = 'none';
+        return;
+    }
+    
+    try {
+        const response = await fetch(`${NOMINATIM_URL}?q=${encodeURIComponent(query)}&format=json&limit=5`);
+        const results = await response.json();
+        
+        displaySearchResults(results);
+    } catch (error) {
+        console.error('Search error:', error);
+        infoBox.textContent = 'Search failed. Please try again.';
+    }
+}
+
+// Display search results
+function displaySearchResults(results) {
+    osmSearchResults.innerHTML = '';
+    
+    if (results.length === 0) {
+        osmSearchResults.innerHTML = '<div class="search-result-item">No results found</div>';
+        osmSearchResults.style.display = 'block';
+        return;
+    }
+    
+    results.forEach(result => {
+        const item = document.createElement('div');
+        item.className = 'search-result-item';
+        item.innerHTML = `
+            <div class="search-result-name">${result.display_name}</div>
+            <div class="search-result-type">${result.type} • ${result.class}</div>
+        `;
+        
+        item.addEventListener('click', () => {
+            const lat = parseFloat(result.lat);
+            const lon = parseFloat(result.lon);
+            if (osmMap) {
+                osmMap.setPosition({ latitude: lat, longitude: lon });
+                osmMap.setZoom(16);
+            }
+            osmSearchInput.value = result.display_name;
+            osmSearchResults.style.display = 'none';
+            infoBox.textContent = `Location: ${result.display_name}`;
+        });
+        
+        osmSearchResults.appendChild(item);
+    });
+    
+    osmSearchResults.style.display = 'block';
+}
+
+// Update direction indicator
+function updateDirectionIndicator() {
+    if (!selectedBuildingId || !userPos) {
+        directionIndicator.style.display = 'none';
+        directionGuide.style.display = 'none';
+        return;
+    }
+    
+    const b = buildingLayers.find(x => String(x.id) === String(selectedBuildingId));
+    if (!b) {
+        directionIndicator.style.display = 'none';
+        directionGuide.style.display = 'none';
+        return;
+    }
+    
+    const centroid = computeCentroid(b.coords);
+    const dist = haversine(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+    const br = bearing(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+    
+    const rel = ((br - deviceHeading + 540) % 360) - 180;
+    
+    guideBuildingName.textContent = b.name;
+    const bearingElement = guideBearingInfo.querySelector('.bearing-value');
+    const distanceElement = guideBearingInfo.querySelector('.distance-value');
+    bearingElement.textContent = `${br.toFixed(2)}°`;
+    distanceElement.textContent = `${dist.toFixed(2)}m`;
+    directionGuide.style.display = 'block';
+    
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+    const maxDistance = Math.min(centerX, centerY) * 0.8;
+    
+    const angleRad = toRad(rel);
+    const x = centerX + Math.sin(angleRad) * maxDistance;
+    const y = centerY - Math.cos(angleRad) * maxDistance;
+    
+    directionIndicator.style.left = `${x}px`;
+    directionIndicator.style.top = `${y}px`;
+    
+    directionIndicator.style.setProperty('--arrow-rotation', `${rel}deg`);
+    directionIndicator.style.animation = `floatArrow 2s infinite ease-in-out`;
+    directionIndicator.style.display = 'block';
+    
+    compassNeedle.style.transform = `translate(-50%, -100%) rotate(${br}deg)`;
+    compassDegree.textContent = `${br.toFixed(1)}°`;
+    
+    let turnDirection = "";
+    let turnAngle = Math.abs(rel);
+    
+    if (turnAngle < 5) {
+        turnDirection = "Straight ahead";
+    } else if (rel > 0) {
+        turnDirection = `Turn right ${turnAngle.toFixed(1)}°`;
+    } else {
+        turnDirection = `Turn left ${turnAngle.toFixed(1)}°`;
+    }
+    
+    navText.innerHTML = `<strong>${b.name}</strong><br>${turnDirection}<br>Distance: ${dist.toFixed(2)}m`;
+    
+    infoBox.innerHTML = `${b.name} — ${dist.toFixed(2)} m · ${br.toFixed(2)}° · ${rel.toFixed(2)}° from heading`;
+}
+
+// Initialize OSM Buildings map
+function initOSMBuildings() {
+    if (osmMap) return;
+    
+    try {
+        osmMap = new OSMBuildings({
+            container: 'osmBuildingsView',
+            position: { latitude: 28.2550, longitude: 83.9765 },
+            zoom: currentZoom,
+            minZoom: 15,
+            maxZoom: 20,
+            tilt: currentTilt,
+            rotation: currentRotation,
+            attribution: '© Data <a href="https://openstreetmap.org/copyright/">OpenStreetMap</a> © Map <a href="https://osmbuildings.org/copyright/">OSM Buildings</a>'
+        });
+
+        osmMap.addMapTiles('https://tile-a.openstreetmap.fr/hot/{z}/{x}/{y}.png');
+        osmMap.addGeoJSONTiles('https://{s}.data.osmbuildings.org/0.2/59fcc2e8/tile/{z}/{x}/{y}.json');
+
+        setupOSMBuildingsEventListeners();
+        updateOSMControls();
+        
+        console.log("OSM Buildings initialized successfully");
+    } catch (error) {
+        console.error('Error initializing OSM Buildings:', error);
+        infoBox.textContent = 'Error loading OSM Buildings 3D view';
+    }
+}
+
+// Setup OSM Buildings event listeners
+function setupOSMBuildingsEventListeners() {
+    osmTiltSlider.addEventListener('input', function() {
+        currentTilt = parseInt(this.value);
+        osmMap.setTilt(currentTilt);
+        updateOSMControls();
+    });
+
+    osmRotationSlider.addEventListener('input', function() {
+        currentRotation = parseInt(this.value);
+        osmMap.setRotation(currentRotation);
+        updateOSMControls();
+    });
+
+    osmZoomSlider.addEventListener('input', function() {
+        currentZoom = parseInt(this.value);
+        osmMap.setZoom(currentZoom);
+        updateOSMControls();
+    });
+
+    osmTiltUp.addEventListener('click', function() {
+        currentTilt = Math.min(80, currentTilt + 5);
+        osmMap.setTilt(currentTilt);
+        updateOSMControls();
+    });
+
+    osmTiltDown.addEventListener('click', function() {
+        currentTilt = Math.max(0, currentTilt - 5);
+        osmMap.setTilt(currentTilt);
+        updateOSMControls();
+    });
+
+    osmRotateLeft.addEventListener('click', function() {
+        currentRotation = (currentRotation - 15) % 360;
+        osmMap.setRotation(currentRotation);
+        updateOSMControls();
+    });
+
+    osmRotateRight.addEventListener('click', function() {
+        currentRotation = (currentRotation + 15) % 360;
+        osmMap.setRotation(currentRotation);
+        updateOSMControls();
+    });
+
+    osmToggleRotation.addEventListener('click', function() {
+        isRotating = !isRotating;
+        this.classList.toggle('active', isRotating);
+        this.textContent = isRotating ? 'Stop Rotation' : 'Auto Rotate';
+        
+        if (isRotating) {
+            lastRenderTime = 0;
+            rotationAnimationId = requestAnimationFrame(rotateOSMMap);
+        } else {
+            cancelAnimationFrame(rotationAnimationId);
+        }
+    });
+
+    osmZoomIn.addEventListener('click', function() {
+        currentZoom = Math.min(20, currentZoom + 1);
+        osmMap.setZoom(currentZoom);
+        updateOSMControls();
+    });
+
+    osmZoomOut.addEventListener('click', function() {
+        currentZoom = Math.max(15, currentZoom - 1);
+        osmMap.setZoom(currentZoom);
+        updateOSMControls();
+    });
+
+    osmCurrentLocationBtn.addEventListener('click', goToOSMCurrentLocation);
+    osmResetView.addEventListener('click', goToOSMCurrentLocation);
+
+    document.querySelectorAll('.osm-location-btn:not(#osmCurrentLocationBtn)').forEach(button => {
+        button.addEventListener('click', function() {
+            const lat = parseFloat(this.getAttribute('data-lat'));
+            const lon = parseFloat(this.getAttribute('data-lon'));
+            changeOSMLocation(lat, lon);
+        });
+    });
+
+    osmSearchButton.addEventListener('click', () => {
+        const query = osmSearchInput.value.trim();
+        if (query) {
+            searchLocation(query);
+        }
+    });
+
+    osmSearchInput.addEventListener('input', () => {
+        const query = osmSearchInput.value.trim();
+        if (query.length >= 3) {
+            searchLocation(query);
+        } else {
+            osmSearchResults.style.display = 'none';
+        }
+    });
+
+    osmSearchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const query = osmSearchInput.value.trim();
+            if (query) {
+                searchLocation(query);
+            }
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!osmControls.contains(e.target)) {
+            osmSearchResults.style.display = 'none';
+        }
+    });
+}
+
+// Update OSM Buildings controls
+function updateOSMControls() {
+    osmTiltValue.textContent = currentTilt + '°';
+    osmRotationValue.textContent = currentRotation + '°';
+    osmZoomValue.textContent = currentZoom;
+    
+    osmTiltSlider.value = currentTilt;
+    osmRotationSlider.value = currentRotation;
+    osmZoomSlider.value = currentZoom;
+}
+
+// Go to user's current location in OSM Buildings
+function goToOSMCurrentLocation() {
+    if (userPos && osmMap) {
+        osmMap.setPosition({ latitude: userPos.lat, longitude: userPos.lon });
+        
+        currentTilt = 0;
+        currentRotation = 0;
+        currentZoom = 16;
+        osmMap.setTilt(currentTilt);
+        osmMap.setRotation(currentRotation);
+        osmMap.setZoom(currentZoom);
+        updateOSMControls();
+        
+        if (isRotating) {
+            isRotating = false;
+            osmToggleRotation.classList.remove('active');
+            osmToggleRotation.textContent = 'Auto Rotate';
+            cancelAnimationFrame(rotationAnimationId);
+        }
+    }
+}
+
+// Change OSM Buildings location
+function changeOSMLocation(lat, lon) {
+    if (osmMap) {
+        osmMap.setPosition({ latitude: lat, longitude: lon });
+    }
+}
+
+// Optimized rotation animation for OSM Buildings
+function rotateOSMMap(timestamp) {
+    if (!isRotating) return;
+    
+    if (timestamp - lastRenderTime < frameInterval) {
+        rotationAnimationId = requestAnimationFrame(rotateOSMMap);
+        return;
+    }
+    
+    lastRenderTime = timestamp;
+    
+    let rotationSpeed = 0.5;
+    
+    currentRotation = (currentRotation + rotationSpeed) % 360;
+    osmMap.setRotation(currentRotation);
+    updateOSMControls();
+    
+    rotationAnimationId = requestAnimationFrame(rotateOSMMap);
+}
+
+// Initialize 3D viewer
+function init3DViewer() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a202c);
+    
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 5;
+    
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    modelViewer.appendChild(renderer.domElement);
+    
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+    
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(10, 10, 5);
+    scene.add(directionalLight);
+    
+    function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+    }
+    animate();
+}
+
+// Show arrival notification
+function showArrivalNotification(buildingName) {
+    const existingNotification = document.querySelector('.arrival-notification');
+    if (existingNotification) {
+        existingNotification.remove();
+    }
+    
+    const notification = document.createElement('div');
+    notification.className = 'arrival-notification';
+    notification.innerHTML = `
+        <h3>🎉 Congratulations!</h3>
+        <p>You have arrived at <strong>${buildingName}</strong></p>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
+
+// Update mini map with route and position
+function updateMiniMap() {
+    if (!miniMap || !userPos) return;
+    
+    if (currentDestination && routeToBuilding) {
+        const bounds = L.latLngBounds([userPos.lat, userPos.lon], [routeToBuilding.lat, routeToBuilding.lon]);
+        miniMap.fitBounds(bounds, { padding: [10, 10] });
+    } else {
+        miniMap.setView([userPos.lat, userPos.lon], 17);
+    }
+    
+    if (miniUserMarker) {
+        miniUserMarker.setLatLng([userPos.lat, userPos.lon]);
+    }
+    
+    if (currentDestination && routeToBuilding) {
+        updateMiniMapRoute();
+    }
+    
+    if (selectedBuildingId && routeToBuilding) {
+        const b = buildingLayers.find(x => String(x.id) === String(selectedBuildingId));
+        if (b) {
+            const centroid = computeCentroid(b.coords);
+            const dist = haversine(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+            const br = bearing(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+            const rel = ((br - deviceHeading + 540) % 360) - 180;
+            
+            if (dist <= ARRIVAL_DISTANCE && !arrivalShown) {
+                showArrivalNotification(b.name);
+                arrivalShown = true;
+                navText.innerHTML = `<strong>${b.name}</strong><br>🎉 You have arrived!`;
+                directionIndicator.style.display = 'none';
+                directionGuide.style.display = 'none';
+            } else if (dist > ARRIVAL_DISTANCE) {
+                arrivalShown = false;
+            }
+            
+            if (totalDistance > 0) {
+                const remaining = Math.max(0, totalDistance - dist);
+                const progress = Math.max(0, 100 - (remaining / totalDistance * 100));
+                distanceProgress.style.width = `${progress}%`;
+            }
+        }
+    }
+}
+
+// Update route line on mini map
+function updateMiniMapRoute() {
+    if (!miniMap || !userPos || !routeToBuilding) return;
+    
+    if (miniRouteLine) {
+        miniMap.removeLayer(miniRouteLine);
+    }
+    
+    miniRouteLine = L.polyline([
+        [userPos.lat, userPos.lon],
+        [routeToBuilding.lat, routeToBuilding.lon]
+    ], {
+        color: '#1e90ff',
+        weight: 4,
+        opacity: 0.8,
+        lineCap: 'round',
+        lineJoin: 'round'
+    }).addTo(miniMap);
+    
+    if (!miniDestinationMarker) {
+        miniDestinationMarker = L.marker([routeToBuilding.lat, routeToBuilding.lon], {
+            icon: L.divIcon({
+                className: 'destination-marker',
+                html: '<div style="background:#ff6b6b;width:10px;height:10px;border-radius:50%;border:2px solid white;box-shadow:0 0 5px rgba(0,0,0,0.5)"></div>',
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            })
+        }).addTo(miniMap);
+    } else {
+        miniDestinationMarker.setLatLng([routeToBuilding.lat, routeToBuilding.lon]);
+    }
+}
+
+// Initialize mini map for AR view
+function initMiniMap() {
+    if (miniMap) return;
+    
+    miniMap = L.map('miniMap', {
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,
+        touchZoom: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false
+    }).setView([28.2550,83.9765], 17);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19
+    }).addTo(miniMap);
+    
+    if (userPos) {
+        miniUserMarker = L.marker([userPos.lat, userPos.lon], {
+            icon: L.divIcon({
+                className: 'mini-user-marker',
+                html: '<div style="background:#1e90ff;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 0 5px rgba(0,0,0,0.5)"></div>',
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+            })
+        }).addTo(miniMap);
+    }
+}
+
+// Load 3D model
+function loadModel(modelUrl, modelName, description) {
+    if (model) {
+        scene.remove(model);
+        model = null;
+    }
+    
+    modelInfo.textContent = `Loading ${modelName}...`;
+    
+    const loader = new THREE.GLTFLoader();
+    loader.load(
+        modelUrl,
+        function(gltf) {
+            model = gltf.scene;
+            scene.add(model);
+            
+            const box = new THREE.Box3().setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scale = 5 / maxDim;
+            model.scale.setScalar(scale);
+            
+            model.position.x = -center.x * scale;
+            model.position.y = -center.y * scale;
+            model.position.z = -center.z * scale;
+            
+            currentModelName = modelName;
+            modelInfo.innerHTML = `<strong>${modelName}</strong><br>${description || '3D Model loaded successfully'}`;
+        },
+        function(progress) {
+            const percent = progress.loaded / progress.total * 100;
+            modelInfo.textContent = `Loading ${modelName}... ${percent.toFixed(1)}%`;
+        },
+        function(error) {
+            console.error('Error loading model:', error);
+            modelInfo.textContent = `Error loading ${modelName}. Please check the model URL.`;
+        }
+    );
+}
+
+// Load custom 3D model from file
+function loadCustomModelFromFile(file) {
+    if (!file) return;
+    
+    const fileName = file.name;
+    const fileExtension = fileName.split('.').pop().toLowerCase();
+    
+    if (!['gltf', 'glb', 'obj', 'fbx', 'dae'].includes(fileExtension)) {
+        alert('Unsupported file format. Please use GLTF, GLB, OBJ, FBX, or DAE files.');
+        return;
+    }
+    
+    if (model) {
+        scene.remove(model);
+        model = null;
+    }
+    
+    modelInfo.textContent = `Loading ${fileName}...`;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const contents = e.target.result;
+        
+        let loader;
+        if (fileExtension === 'gltf' || fileExtension === 'glb') {
+            loader = new THREE.GLTFLoader();
+        } else {
+            alert(`Format ${fileExtension} support requires additional loaders. Currently only GLTF/GLB are fully supported.`);
+            return;
+        }
+        
+        loader.parse(contents, '', function(gltf) {
+            model = gltf.scene;
+            scene.add(model);
+            
+            const box = new THREE.Box3().setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scale = 5 / maxDim;
+            model.scale.setScalar(scale);
+            
+            model.position.x = -center.x * scale;
+            model.position.y = -center.y * scale;
+            model.position.z = -center.z * scale;
+            
+            currentModelName = fileName;
+            modelInfo.innerHTML = `<strong>${fileName}</strong><br>Custom 3D model loaded successfully`;
+        });
+    };
+    
+    reader.readAsArrayBuffer(file);
+}
+
+// Show 3D model viewer
+function showModelViewer() {
+    modelViewer.style.display = 'block';
+    camera.position.set(0, 0, 5);
+    camera.lookAt(0, 0, 0);
+}
+
+// Hide 3D model viewer
+function hideModelViewer() {
+    modelViewer.style.display = 'none';
+}
+
+// Load fixed campus dataset
+function loadFixedBuildings(){
+    usingFixed = true;
+    clearBuildings();
+    FIXED_BUILDINGS.forEach((p, index) => {
+        const color = BUILDING_COLORS[index % BUILDING_COLORS.length];
+        
+        const marker = L.marker([p.lat,p.lon]).addTo(map).bindPopup(`
+            <strong>${p.name}</strong><br>
+            ${p.description || ''}<br>
+            <button onclick="viewBuildingModel('${p.id}')" style="margin-top:5px;padding:5px;background:#3182ce;color:white;border:none;border-radius:4px;cursor:pointer">
+                View 3D Model
+            </button>
+        `);
+        const size = 0.00005;
+        const coords = [
+            [p.lat - size, p.lon - size],
+            [p.lat - size, p.lon + size],
+            [p.lat + size, p.lon + size],
+            [p.lat + size, p.lon - size]
+        ];
+        const poly = L.polygon(coords, { color, weight:1, fillOpacity:0.25 }).addTo(map);
+        buildingLayers.push({ 
+            id: p.id, 
+            name: p.name, 
+            coords: coords, 
+            layer: poly, 
+            marker, 
+            color,
+            modelUrl: p.modelUrl,
+            description: p.description
+        });
+    });
+    populateBuildingSelect();
+    infoBox.textContent = 'Loaded fixed campus buildings.';
+}
+
+// View building 3D model
+function viewBuildingModel(buildingId) {
+    const building = buildingLayers.find(b => b.id === buildingId);
+    if (building && building.modelUrl) {
+        const sampleUrl = MODEL_URLS[buildingId] || MODEL_URLS.ric;
+        loadModel(sampleUrl, building.name, building.description);
+        showModelViewer();
+    } else {
+        alert('3D model not available for this building');
+    }
+}
+
+// Fetch buildings from OSM via Overpass
+async function loadOSMBuildings(){
+    if(!userPos){ alert('Waiting for GPS first'); return; }
+    usingFixed = false;
+    await fetchAndRenderBuildings(userPos.lat, userPos.lon);
+}
+
+// Clear building layers
+function clearBuildings(){
+    buildingLayers.forEach(b => { 
+        try{ 
+            map.removeLayer(b.layer); 
+            if(b.marker) map.removeLayer(b.marker); 
+        }catch(e){}
+    });
+    buildingLayers = [];
+    if(routingControl){ map.removeControl(routingControl); routingControl = null; }
+    clearBuildingDots();
+    directionIndicator.style.display = 'none';
+    directionGuide.style.display = 'none';
+}
+
+// Clear building dots from AR view
+function clearBuildingDots() {
+    buildingDots.forEach(dot => {
+        if (dot && dot.parentNode) {
+            dot.parentNode.removeChild(dot);
+        }
+    });
+    buildingDots = [];
+}
+
+// Populate select list
+function populateBuildingSelect(){
+    buildingSelect.innerHTML = '<option value="">— Choose building —</option>';
+    buildingLayers.forEach(b => {
+        const opt = document.createElement('option'); opt.value = b.id; opt.text = b.name;
+        buildingSelect.appendChild(opt);
+    });
+}
+
+// Overpass fetch function
+async function fetchAndRenderBuildings(lat, lon){
+    try{
+        infoBox.textContent = 'Loading nearby OSM buildings...';
+        const q = `[out:json][timeout:25];(way["building"](around:${BUILDING_FETCH_RADIUS},${lat},${lon});relation["building"](around:${BUILDING_FETCH_RADIUS},${lat},${lon}););out body;>;out skel qt;`;
+        const res = await fetch(OVERPASS_URL, { method:'POST', body: q });
+        if(!res.ok) throw new Error('Overpass error ' + res.status);
+        const json = await res.json();
+        const nodes = {};
+        json.elements.filter(e => e.type === 'node').forEach(n => nodes[n.id] = {lat:n.lat, lon:n.lon});
+        const ways = json.elements.filter(e => e.type === 'way' && e.tags && e.tags.building && e.nodes && e.nodes.length>2);
+        clearBuildings();
+        if(ways.length === 0){
+            infoBox.textContent = 'No OSM building footprints found nearby; keep fixed list or refresh.';
+            return;
+        }
+        ways.forEach((w, index) => {
+            const coords = w.nodes.map(id => nodes[id]).filter(Boolean).map(n => [n.lat, n.lon]);
+            if(coords.length < 3) return;
+            const name = (w.tags && (w.tags.name || w.tags.building)) || 'Building';
+            const color = BUILDING_COLORS[index % BUILDING_COLORS.length];
+            const poly = L.polygon(coords, { color, weight:1, fillOpacity:0.25 }).addTo(map).bindPopup(name);
+            buildingLayers.push({ id: w.id, name, coords, layer: poly, color });
+        });
+        populateBuildingSelect();
+        infoBox.textContent = `Loaded ${buildingLayers.length} OSM buildings.`;
+    }catch(err){
+        console.error(err);
+        infoBox.textContent = 'Failed to load OSM buildings — fallback to fixed list.';
+        loadFixedBuildings();
+    }
+}
+
+// Routing: uses Leaflet Routing Machine with OSRM demo server
+function showRouteTo(lat, lon){
+    if(!userPos){ alert('User position unknown'); return; }
+    if(routingControl){ map.removeControl(routingControl); routingControl = null; }
+    
+    totalDistance = haversine(userPos.lat, userPos.lon, lat, lon);
+    
+    routingControl = L.Routing.control({
+        waypoints: [ L.latLng(userPos.lat, userPos.lon), L.latLng(lat, lon) ],
+        router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
+        show: false,
+        addWaypoints: false,
+        routeWhileDragging: false,
+        fitSelectedRoutes: false,
+        lineOptions: { styles: [{ color: '#1e90ff', weight: 6 }] }
+    }).addTo(map);
+    
+    routeToBuilding = { lat, lon };
+    arrivalShown = false;
+}
+
+// Start location tracking
+function startLocationWatch(){
+    if(!navigator.geolocation){ alert('Geolocation not supported'); return; }
+    watchId = navigator.geolocation.watchPosition(pos => {
+        userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        infoBox.textContent = `Location: ${userPos.lat.toFixed(6)}, ${userPos.lon.toFixed(6)} · Heading: ${deviceHeading.toFixed(2)}°`;
+        if(!userMarker) userMarker = L.circleMarker([userPos.lat, userPos.lon], { radius:6, fillColor:'#1e90ff', color:'#fff', weight:1, fillOpacity:1 }).addTo(map).bindPopup('You are here');
+        else userMarker.setLatLng([userPos.lat, userPos.lon]);
+        if(map && (document.getElementById('map').style.display !== 'none')) map.setView([userPos.lat, userPos.lon]);
+        if(selectedBuildingId){
+            const b = buildingLayers.find(x => String(x.id) === String(selectedBuildingId));
+            if(b){
+                const c = computeCentroid(b.coords);
+                showRouteTo(c.lat, c.lon);
+            }
+        }
+        
+        if (cameraView.style.display !== 'none') {
+            updateMiniMap();
+        }
+    }, err => {
+        console.warn('Geo error', err);
+        infoBox.textContent = 'Location error — allow location.';
+    }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
+}
+
+// Orientation permission & listener
+function requestOrientationPermission(){
+    let lastUpdate = 0;
+    const UPDATE_INTERVAL = 100;
+    
+    function handleOrientation(e){
+        const now = Date.now();
+        if (now - lastUpdate < UPDATE_INTERVAL) return;
+        lastUpdate = now;
+        
+        if(e.webkitCompassHeading !== undefined) {
+            deviceHeading = e.webkitCompassHeading;
+        } else if(e.alpha !== null) {
+            deviceHeading = 360 - e.alpha;
+        }
+        
+        infoBox.textContent = `Location: ${userPos ? `${userPos.lat.toFixed(6)}, ${userPos.lon.toFixed(6)}` : 'Unknown'} · Heading: ${deviceHeading.toFixed(2)}°`;
+        
+        if (cameraView.style.display !== 'none') {
+            updateMiniMap();
+            updateDirectionIndicator();
+        }
+    }
+    
+    if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+        DeviceOrientationEvent.requestPermission().then(res => {
+            if(res === 'granted') {
+                window.addEventListener('deviceorientation', handleOrientation, true);
+                infoBox.textContent = 'Orientation permission granted';
+            } else {
+                infoBox.textContent = 'Orientation permission denied';
+            }
+        }).catch(err => { 
+            console.warn(err); 
+            infoBox.textContent = 'Orientation unavailable'; 
+        });
+    } else {
+        window.addEventListener('deviceorientation', handleOrientation, true);
+    }
+}
+
+// UI actions
+mapBtn.onclick = () => { showMapMode(); };
+arBtn.onclick = () => { showARMode(); };
+modelBtn.onclick = () => { showModelMode(); };
+earthBtn.onclick = () => { showEarthMode(); };
+osmBtn.onclick = () => { showOSMMode(); };
+refreshBldsBtn.onclick = () => {
+    if(usingFixed){ loadFixedBuildings(); infoBox.textContent = 'Refreshed fixed campus list.'; }
+    else { if(userPos) fetchAndRenderBuildings(userPos.lat, userPos.lon); else alert('Wait for GPS.'); }
+};
+useFixedBtn.onclick = () => { loadFixedBuildings(); usingFixed = true; };
+useOSMBtn.onclick = () => { if(!userPos) alert('Wait for location then press Load OSM.'); else loadOSMBuildings(); usingFixed = false; };
+
+// Map type controls
+mapTypeButtons.forEach(button => {
+    button.addEventListener('click', () => {
+        const type = button.getAttribute('data-type');
+        changeMapType(type);
+    });
+});
+
+// View 3D model buttons
+viewRIC.onclick = () => { viewBuildingModel('ric'); };
+viewAdmin.onclick = () => { viewBuildingModel('admin'); };
+viewLibrary.onclick = () => { viewBuildingModel('library'); };
+viewGeomatics.onclick = () => { viewBuildingModel('geom'); };
+
+// Load custom model
+loadCustomModel.onclick = () => {
+    if (modelFile.files.length > 0) {
+        loadCustomModelFromFile(modelFile.files[0]);
+        showModelViewer();
+    } else {
+        alert('Please select a 3D model file first');
+    }
+};
+
+// Close model viewer
+closeModel.onclick = () => { hideModelViewer(); };
+
+// Download Google Earth Pro
+downloadEarth.onclick = () => {
+    window.open('https://www.google.com/earth/versions/#earth-pro', '_blank');
+};
+
+// Mode switching
+function showMapMode(){
+    document.getElementById('map').style.display = 'block';
+    cameraView.style.display = 'none';
+    modelControls.style.display = 'none';
+    earthControls.style.display = 'none';
+    osmControls.style.display = 'none';
+    osmBuildingsView.style.display = 'none';
+    document.getElementById('panel').style.display = 'block';
+    mapTypeControls.style.display = 'flex';
+    hideModelViewer();
+    stopCamera();
+    clearBuildingDots();
+    directionIndicator.style.display = 'none';
+    directionGuide.style.display = 'none';
+    
+    if (isRotating) {
+        isRotating = false;
+        osmToggleRotation.classList.remove('active');
+        osmToggleRotation.textContent = 'Auto Rotate';
+        cancelAnimationFrame(rotationAnimationId);
+    }
+}
+
+async function showARMode(){
+    document.getElementById('map').style.display = 'none';
+    cameraView.style.display = 'block';
+    modelControls.style.display = 'none';
+    earthControls.style.display = 'none';
+    osmControls.style.display = 'none';
+    osmBuildingsView.style.display = 'none';
+    document.getElementById('panel').style.display = 'block';
+    mapTypeControls.style.display = 'none';
+    hideModelViewer();
+    try{
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        camVideo.srcObject = camStream;
+        await camVideo.play();
+        
+        initMiniMap();
+        updateMiniMap();
+        updateDirectionIndicator();
+        
+        requestAnimationFrame(updateAR);
+    }catch(err){
+        alert('Camera access required for AR view: ' + err.message);
+        showMapMode();
+    }
+}
+
+function showModelMode(){
+    document.getElementById('map').style.display = 'none';
+    cameraView.style.display = 'none';
+    modelControls.style.display = 'block';
+    earthControls.style.display = 'none';
+    osmControls.style.display = 'none';
+    osmBuildingsView.style.display = 'none';
+    document.getElementById('panel').style.display = 'block';
+    mapTypeControls.style.display = 'none';
+    hideModelViewer();
+    stopCamera();
+    clearBuildingDots();
+    directionIndicator.style.display = 'none';
+    directionGuide.style.display = 'none';
+}
+
+function showEarthMode(){
+    document.getElementById('map').style.display = 'none';
+    cameraView.style.display = 'none';
+    modelControls.style.display = 'none';
+    earthControls.style.display = 'block';
+    osmControls.style.display = 'none';
+    osmBuildingsView.style.display = 'none';
+    document.getElementById('panel').style.display = 'block';
+    mapTypeControls.style.display = 'none';
+    hideModelViewer();
+    stopCamera();
+    clearBuildingDots();
+    directionIndicator.style.display = 'none';
+    directionGuide.style.display = 'none';
+}
+
+function showOSMMode(){
+    document.getElementById('map').style.display = 'none';
+    cameraView.style.display = 'none';
+    modelControls.style.display = 'none';
+    earthControls.style.display = 'none';
+    osmControls.style.display = 'block';
+    osmBuildingsView.style.display = 'block';
+    document.getElementById('panel').style.display = 'none';
+    mapTypeControls.style.display = 'none';
+    hideModelViewer();
+    stopCamera();
+    clearBuildingDots();
+    directionIndicator.style.display = 'none';
+    directionGuide.style.display = 'none';
+    
+    osmSearchInput.value = '';
+    osmSearchResults.style.display = 'none';
+    
+    if (!osmMap) {
+        initOSMBuildings();
+    }
+    
+    if (userPos) {
+        goToOSMCurrentLocation();
+    }
+}
+
+function stopCamera(){ if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; camVideo.srcObject = null; } }
+
+// populate select when buildings loaded
+function populateBuildingSelect(){
+    buildingSelect.innerHTML = '<option value="">— Choose building —</option>';
+    buildingLayers.forEach(b => {
+        const opt = document.createElement('option'); opt.value = b.id; opt.text = b.name;
+        buildingSelect.appendChild(opt);
+    });
+}
+
+// selection
+buildingSelect.addEventListener('change', () => {
+    selectedBuildingId = buildingSelect.value || null;
+    buildingLayers.forEach(b => {
+        if(String(b.id) === String(selectedBuildingId)){
+            if(b.layer.setStyle) b.layer.setStyle({ color:'#1e90ff', fillOpacity:0.45, weight:2 });
+            if(b.layer.getBounds) map.fitBounds(b.layer.getBounds(), { maxZoom: 19 });
+            const c = computeCentroid(b.coords);
+            showRouteTo(c.lat, c.lon);
+            currentDestination = b;
+            
+            navText.innerHTML = `<strong>${b.name}</strong><br>Navigation started`;
+            
+            if (cameraView.style.display !== 'none') {
+                updateDirectionIndicator();
+            }
+        } else {
+            if(b.layer.setStyle) b.layer.setStyle({ color:b.color, fillOpacity:0.25, weight:1 });
+        }
+    });
+    
+    if (!selectedBuildingId) {
+        navText.innerHTML = 'Select a destination to begin navigation';
+        distanceProgress.style.width = '0%';
+        routeToBuilding = null;
+        currentDestination = null;
+        
+        if (miniRouteLine) {
+            miniMap.removeLayer(miniRouteLine);
+            miniRouteLine = null;
+        }
+        if (miniDestinationMarker) {
+            miniMap.removeLayer(miniDestinationMarker);
+            miniDestinationMarker = null;
+        }
+        
+        directionIndicator.style.display = 'none';
+        directionGuide.style.display = 'none';
+    }
+});
+
+// Resize canvas
+function resizeCanvas(){
+    const dpr = window.devicePixelRatio || 1;
+    arCanvas.width = Math.round(window.innerWidth * dpr);
+    arCanvas.height = Math.round(window.innerHeight * dpr);
+    arCanvas.style.width = window.innerWidth + 'px';
+    arCanvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    
+    if (renderer) {
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+    }
+}
+window.addEventListener('resize', resizeCanvas);
+
+// DOM label
+function ensureDomLabel(){
+    if(domLabel) return domLabel;
+    const el = document.createElement('div'); el.className='label';
+    el.innerHTML = `<div class="box"><div id="lblTitle" style="font-weight:700"></div><div class="meta" id="lblMeta"></div></div>`;
+    document.body.appendChild(el);
+    domLabel = el;
+    return domLabel;
+}
+function removeDomLabel(){ if(domLabel){ domLabel.remove(); domLabel = null; } }
+
+// Create or update building dots in AR view
+function updateBuildingDots() {
+    clearBuildingDots();
+    
+    if (!userPos || buildingLayers.length === 0) return;
+    
+    buildingLayers.forEach(b => {
+        const centroid = computeCentroid(b.coords);
+        const dist = haversine(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+        const br = bearing(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+        const rel = ((br - deviceHeading + 540) % 360) - 180;
+        
+        if (Math.abs(rel) <= 60) {
+            const x = relBearingToX(rel);
+            const y = distToY(dist);
+            
+            const dot = document.createElement('div');
+            dot.className = 'building-dot';
+            dot.style.backgroundColor = b.color;
+            dot.style.left = x + 'px';
+            dot.style.top = y + 'px';
+            dot.title = `${b.name} (${dist.toFixed(2)}m)`;
+            
+            cameraView.appendChild(dot);
+            buildingDots.push(dot);
+        }
+    });
+}
+
+// Helper functions for screen mapping
+function relBearingToX(rel){
+    if(rel>180) rel-=360; if(rel<-180) rel+=360;
+    const maxAngle = 60; const r = Math.max(-maxAngle, Math.min(maxAngle, rel));
+    const frac = (r + maxAngle)/(2*maxAngle); const pad = 40;
+    return pad + frac * (window.innerWidth - pad*2);
+}
+function distToY(dist){
+    const dmin=2, dmax=2000; const d = Math.max(dmin,Math.min(dmax,dist));
+    const t = (Math.log(d) - Math.log(dmin)) / (Math.log(dmax) - Math.log(dmin));
+    return (0.25 + 0.6 * t) * window.innerHeight;
+}
+
+// AR update loop
+function updateAR(){
+    ctx.clearRect(0,0,arCanvas.width,arCanvas.height);
+    if(!userPos){ 
+        infoBox.textContent = 'Waiting for GPS...'; 
+        requestAnimationFrame(updateAR); 
+        return; 
+    }
+    
+    updateBuildingDots();
+    updateMiniMap();
+    updateDirectionIndicator();
+    
+    if(selectedBuildingId){
+        const b = buildingLayers.find(x => String(x.id) === String(selectedBuildingId));
+        if(b){
+            const centroid = computeCentroid(b.coords);
+            const dist = haversine(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+            const br = bearing(userPos.lat, userPos.lon, centroid.lat, centroid.lon);
+            const rel = ((br - deviceHeading + 540) % 360) - 180;
+
+            const visible = Math.abs(rel) <= VISIBILITY_ANGLE;
+
+            const pts = [];
+            for(const v of b.coords){
+                const enu = latLonToENU(userPos.lat, userPos.lon, v[0], v[1]);
+                const vDist = Math.sqrt(enu.x*enu.x + enu.z*enu.z);
+                const vBr = (toDeg(Math.atan2(enu.x, enu.z)) + 360) % 360;
+                const vRel = ((vBr - deviceHeading + 540) % 360) - 180;
+                if(Math.abs(vRel) > 120){ pts.length = 0; break; }
+                const x = relBearingToX(vRel);
+                const y = distToY(vDist);
+                pts.push({ x, y });
+            }
+            if(pts.length >= 3 && visible){
+                ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+                for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(30,144,255,0.35)'; ctx.fill();
+                ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,144,255,0.95)'; ctx.stroke();
+
+                const cx = pts.reduce((s,p)=>s+p.x,0)/pts.length;
+                const cy = pts.reduce((s,p)=>s+p.y,0)/pts.length - 20;
+                const el = ensureDomLabel();
+                el.style.left = cx + 'px'; el.style.top = cy + 'px';
+                document.getElementById('lblTitle').textContent = b.name;
+                document.getElementById('lblMeta').textContent = `${dist.toFixed(2)} m · ${br.toFixed(2)}°`;
+                el.style.display = 'block';
+            } else {
+                removeDomLabel();
+            }
+        }
+    } else {
+        removeDomLabel();
+    }
+
+    requestAnimationFrame(updateAR);
+}
+
+function computeCentroid(coords){
+    let lat=0, lon=0, n=0;
+    coords.forEach(c=>{ lat+=c[0]; lon+=c[1]; n++; });
+    return { lat: lat/n, lon: lon/n };
+}
+
+// wire fixed/osm buttons
+useFixedBtn.onclick = () => { loadFixedBuildings(); usingFixed = true; };
+useOSMBtn.onclick = async () => { if(!userPos){ alert('Allow location first'); return; } usingFixed = false; await fetchAndRenderBuildings(userPos.lat, userPos.lon); };
+
+// hook refresh button
+refreshBldsBtn.onclick = () => { if(usingFixed) loadFixedBuildings(); else if(userPos) fetchAndRenderBuildings(userPos.lat,userPos.lon); };
+
+// cleanup
+window.addEventListener('beforeunload', ()=>{ 
+    if(watchId) navigator.geolocation.clearWatch(watchId); 
+    stopCamera(); 
+    if (rotationAnimationId) cancelAnimationFrame(rotationAnimationId);
+});
+
+function stopCamera(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; camVideo.srcObject=null; } }
+
+// Make viewBuildingModel function globally available
+window.viewBuildingModel = viewBuildingModel;
+</script>
+</body>
+</html>
